@@ -1,0 +1,33 @@
+name: VisualCI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: |
+          npm run setup
+          npm run esbuild-demo-client
+          npm run esbuild-demo-server
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      # Writes each scene with the DOM and WebGL renderers and saves
+      # visualci-out/<renderer>/<scene>.png.
+      - name: Screenshots
+        run: npm run test-integration-chromium -- --workers=1 --suite=core VisualCI
+      - uses: DocSpring/visualci/clients/github-action@v0.2.33
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-out
